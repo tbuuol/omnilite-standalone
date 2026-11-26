@@ -30,6 +30,8 @@ struct Config {
 
     std::string rpcConnect = "127.0.0.1";
     int rpcPort = 0;
+    /** HTTP path of the node's RPC (default "/"); an ARCADE node serves each chain at /chain/<key>. */
+    std::string rpcPath = "/";
     std::string rpcUser;
     std::string rpcPassword;
     /** Used when rpcPassword is empty; default: litecoind's .cookie. */

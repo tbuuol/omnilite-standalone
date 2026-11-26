@@ -78,6 +78,13 @@ RPCClient::RPCClient(std::string host, int port, std::string user, std::string p
 {
 }
 
+RPCClient RPCClient::AtPath(const std::string& path) const
+{
+    RPCClient c = *this;
+    if (!path.empty()) c.m_path = path[0] == '/' ? path : "/" + path;
+    return c;
+}
+
 RPCClient RPCClient::ForWallet(const std::string& name) const
 {
     RPCClient c = *this;
@@ -96,7 +103,7 @@ RPCClient RPCClient::ForWallet(const std::string& name) const
 
 std::string RPCClient::URL() const
 {
-    return "http://" + m_host + ":" + std::to_string(m_port);
+    return "http://" + m_host + ":" + std::to_string(m_port) + (m_path == "/" ? "" : m_path);
 }
 
 UniValue RPCClient::Call(const std::string& method, const UniValue& params) const

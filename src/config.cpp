@@ -18,7 +18,7 @@ namespace {
 
 /** Keys allowed in the config file and as -key=value. */
 const std::set<std::string> SETTINGS = {
-    "network", "rpcconnect", "rpcport", "rpcuser", "rpcpassword", "rpccookiefile",
+    "network", "rpcconnect", "rpcport", "rpcpath", "rpcuser", "rpcpassword", "rpccookiefile",
     "pollinterval", "undodepth", "prefetch",
     "omniactivationallowsender", "omnialertallowsender", "omnidebug",
     "api", "apibind", "apiport", "apiuser", "apipassword", "apisend",
@@ -107,7 +107,7 @@ bool ReadConfigFile(const std::string& path, std::map<std::string, std::string>&
 
 std::string Config::RPCURL() const
 {
-    return "http://" + rpcConnect + ":" + std::to_string(rpcPort);
+    return "http://" + rpcConnect + ":" + std::to_string(rpcPort) + (rpcPath == "/" ? "" : rpcPath);
 }
 
 std::string Config::NetDir() const
@@ -234,6 +234,9 @@ Config LoadConfig(const std::vector<std::string>& args)
     cfg.rpcPort = Params().RPCPort();
     if (values.count("rpcconnect") && !values["rpcconnect"].empty()) cfg.rpcConnect = values["rpcconnect"];
     if (values.count("rpcport")) cfg.rpcPort = ParseInt("rpcport", values["rpcport"], 1);
+    if (values.count("rpcpath") && !values["rpcpath"].empty()) {
+        cfg.rpcPath = values["rpcpath"][0] == '/' ? values["rpcpath"] : "/" + values["rpcpath"];
+    }
     cfg.rpcUser = values["rpcuser"];
     cfg.rpcPassword = values["rpcpassword"];
     cfg.rpcCookieFile = values["rpccookiefile"];
@@ -274,6 +277,7 @@ std::string HelpMessage()
       << "  -network=<net>      main, test or regtest (default: main)\n"
       << "  -rpcconnect=<host>  litecoind RPC host (default: 127.0.0.1)\n"
       << "  -rpcport=<port>     litecoind RPC port (default: 9332, test 19332, regtest 19443)\n"
+      << "  -rpcpath=<path>     HTTP path of the RPC (default: /); an ARCADE node: /chain/ltc or /chain/ltctest\n"
       << "  -rpcuser=<user>     litecoind RPC user\n"
       << "  -rpcpassword=<pw>   litecoind RPC password (default: use the cookie file)\n"
       << "  -rpccookiefile=<f>  litecoind cookie file (default: ~/.litecoin/[net/].cookie)\n"
