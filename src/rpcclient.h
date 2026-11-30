@@ -46,6 +46,9 @@ public:
     /** Calls method with params (an array) and returns the result. */
     UniValue Call(const std::string& method, const UniValue& params = UniValue(UniValue::VARR)) const;
 
+    /** The same node at another HTTP path (default "/"): -rpcpath, e.g. /chain/ltc on an ARCADE node. */
+    RPCClient AtPath(const std::string& path) const;
+
     /** A client for one wallet of a node with several (/wallet/<name>). */
     RPCClient ForWallet(const std::string& name) const;
 

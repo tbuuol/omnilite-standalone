@@ -78,6 +78,13 @@ RPCClient::RPCClient(std::string host, int port, std::string user, std::string p
 {
 }
 
+RPCClient RPCClient::AtPath(const std::string& path) const
+{
+    RPCClient c = *this;
+    if (!path.empty()) c.m_path = path[0] == '/' ? path : "/" + path;
+    return c;
+}
+
 RPCClient RPCClient::ForWallet(const std::string& name) const
 {
     RPCClient c = *this;
@@ -96,7 +103,7 @@ RPCClient RPCClient::ForWallet(const std::string& name) const
 
 std::string RPCClient::URL() const
 {
-    return "http://" + m_host + ":" + std::to_string(m_port);
+    return "http://" + m_host + ":" + std::to_string(m_port) + (m_path == "/" ? "" : m_path);
 }
 
 UniValue RPCClient::Call(const std::string& method, const UniValue& params) const
@@ -122,7 +129,10 @@ UniValue RPCClient::Call(const std::string& method, const UniValue& params) cons
     evhttp_request_set_error_cb(req, HTTPErrorCallback);
 
     struct evkeyvalq* headers = evhttp_request_get_output_headers(req);
-    evhttp_add_header(headers, "Host", m_host.c_str());
+    // HTTP/1.1 Host: the port too unless it is 80 (a node that checks Host, as a v1 arcade does, refuses it otherwise).
+    std::string hostHeader = m_host.find(':') != std::string::npos && m_host.front() != '[' ? "[" + m_host + "]" : m_host;
+    if (m_port != 80) hostHeader += ":" + std::to_string(m_port);
+    evhttp_add_header(headers, "Host", hostHeader.c_str());
     evhttp_add_header(headers, "Connection", "close");
     evhttp_add_header(headers, "Content-Type", "application/json");
     std::string auth = "Basic " + EncodeBase64(m_user + ":" + m_password);

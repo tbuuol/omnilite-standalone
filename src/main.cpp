@@ -54,7 +54,7 @@ bool RunCheck(const Config& cfg)
         fail("Login", e.what());
         return false;
     }
-    RPCClient node(cfg.rpcConnect, cfg.rpcPort, credentials.first, credentials.second);
+    RPCClient node = RPCClient(cfg.rpcConnect, cfg.rpcPort, credentials.first, credentials.second).AtPath(cfg.rpcPath);
 
     try {
         UniValue net = node.Call("getnetworkinfo");
@@ -179,7 +179,7 @@ int RunSnapshot(const Config& cfg)
 {
     try {
         std::pair<std::string, std::string> credentials = cfg.Credentials();
-        RPCClient node(cfg.rpcConnect, cfg.rpcPort, credentials.first, credentials.second);
+        RPCClient node = RPCClient(cfg.rpcConnect, cfg.rpcPort, credentials.first, credentials.second).AtPath(cfg.rpcPath);
         RPCNodeData nodeData(node);
         if (!cfg.exportSnapshot.empty()) {
             SnapshotInfo info = ExportSnapshot(cfg.NetDir(), cfg.undoDepth, nodeData, OptionsOf(cfg), cfg.exportSnapshot);
@@ -216,7 +216,7 @@ int Run(const Config& cfg)
 
     try {
         std::pair<std::string, std::string> credentials = cfg.Credentials();
-        RPCClient node(cfg.rpcConnect, cfg.rpcPort, credentials.first, credentials.second);
+        RPCClient node = RPCClient(cfg.rpcConnect, cfg.rpcPort, credentials.first, credentials.second).AtPath(cfg.rpcPath);
         std::string chain = find_value(node.Call("getblockchaininfo"), "chain").get_str();
         if (chain != Params().CoreChain()) {
             LogError("node at %s runs chain \"%s\", configured network is \"%s\"", cfg.RPCURL(), chain, Params().NetworkIDString());
@@ -257,12 +257,14 @@ int Run(const Config& cfg)
             apiOptions.user = cfg.apiUser;
             apiOptions.password = cfg.apiPassword;
             apiOptions.cookieFile = cfg.APICookieFile();
+            apiOptions.send = cfg.apiSend;
             fs::create_directories(fs::path(cfg.APICookieFile()).parent_path());
             api = std::make_unique<APIServer>(apiOptions, &node);
             api->Start();
             if (cfg.apiBind != "127.0.0.1" && cfg.apiBind != "::1" && cfg.apiBind != "localhost") {
                 LogWarn("the API listens on %s: anyone who can reach it and knows the login sees your Omni data", cfg.apiBind);
             }
+            if (!cfg.apiSend) LogInfo("-apisend=0: the API answers no omni_send* calls, it cannot spend from the node's wallet");
         }
 
         processor.Start(cfg.OmniDataDir(), OptionsOf(cfg));

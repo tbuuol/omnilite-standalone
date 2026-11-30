@@ -18,10 +18,10 @@ namespace {
 
 /** Keys allowed in the config file and as -key=value. */
 const std::set<std::string> SETTINGS = {
-    "network", "rpcconnect", "rpcport", "rpcuser", "rpcpassword", "rpccookiefile",
+    "network", "rpcconnect", "rpcport", "rpcpath", "rpcuser", "rpcpassword", "rpccookiefile",
     "pollinterval", "undodepth", "prefetch",
     "omniactivationallowsender", "omnialertallowsender", "omnidebug",
-    "api", "apibind", "apiport", "apiuser", "apipassword",
+    "api", "apibind", "apiport", "apiuser", "apipassword", "apisend",
 };
 
 /** The API listens 100 above the node's default port: 9432, test 19432, regtest 19543. */
@@ -107,7 +107,7 @@ bool ReadConfigFile(const std::string& path, std::map<std::string, std::string>&
 
 std::string Config::RPCURL() const
 {
-    return "http://" + rpcConnect + ":" + std::to_string(rpcPort);
+    return "http://" + rpcConnect + ":" + std::to_string(rpcPort) + (rpcPath == "/" ? "" : rpcPath);
 }
 
 std::string Config::NetDir() const
@@ -234,6 +234,9 @@ Config LoadConfig(const std::vector<std::string>& args)
     cfg.rpcPort = Params().RPCPort();
     if (values.count("rpcconnect") && !values["rpcconnect"].empty()) cfg.rpcConnect = values["rpcconnect"];
     if (values.count("rpcport")) cfg.rpcPort = ParseInt("rpcport", values["rpcport"], 1);
+    if (values.count("rpcpath") && !values["rpcpath"].empty()) {
+        cfg.rpcPath = values["rpcpath"][0] == '/' ? values["rpcpath"] : "/" + values["rpcpath"];
+    }
     cfg.rpcUser = values["rpcuser"];
     cfg.rpcPassword = values["rpcpassword"];
     cfg.rpcCookieFile = values["rpccookiefile"];
@@ -250,6 +253,7 @@ Config LoadConfig(const std::vector<std::string>& args)
     if (cfg.apiPort > 65535) throw ConfigError("apiport: want at most 65535");
     cfg.apiUser = values["apiuser"];
     cfg.apiPassword = values["apipassword"];
+    if (values.count("apisend")) cfg.apiSend = ParseBool("apisend", values["apisend"]);
     if (!cfg.apiPassword.empty() && cfg.apiUser.empty()) throw ConfigError("apipassword is set but apiuser is not");
     return cfg;
 }
@@ -273,6 +277,7 @@ std::string HelpMessage()
       << "  -network=<net>      main, test or regtest (default: main)\n"
       << "  -rpcconnect=<host>  litecoind RPC host (default: 127.0.0.1)\n"
       << "  -rpcport=<port>     litecoind RPC port (default: 9332, test 19332, regtest 19443)\n"
+      << "  -rpcpath=<path>     HTTP path of the RPC (default: /); an ARCADE node: /chain/ltc or /chain/ltctest\n"
       << "  -rpcuser=<user>     litecoind RPC user\n"
       << "  -rpcpassword=<pw>   litecoind RPC password (default: use the cookie file)\n"
       << "  -rpccookiefile=<f>  litecoind cookie file (default: ~/.litecoin/[net/].cookie)\n"
@@ -287,6 +292,7 @@ std::string HelpMessage()
       << "  -apiport=<port>     API port (default: 9432, test 19432, regtest 19543)\n"
       << "  -apiuser=<user>     API user\n"
       << "  -apipassword=<pw>   API password (default: a new cookie in <datadir>/<net>/.cookie)\n"
+      << "  -apisend=<0|1>      answer omni_send* and the other calls that spend from litecoind's wallet (default: 1)\n"
       << "\nEvery option except -check, -status, the snapshot options, -datadir and -conf can also be set in the config file.\n";
     return s.str();
 }
